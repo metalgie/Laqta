@@ -45,6 +45,11 @@ try {
   await press(PRINT); await win("click", 300, 400, "right"); await sleep(700); await look("13. right-click while open"); await press(ESCAPE); await press(ESCAPE); await pattern();
   await press(PRINT); await press("12,73", 1000); await look("14. ALT+F4 while open"); await pattern();
   await press(WHOLE, 60); await press(PRINT, 1500); await look("15. PRINT SCREEN right after ALT+SHIFT+S"); await press(ESCAPE); await pattern();
+  // A person holds the keys for a moment, so letting go of Alt reaches the window that just came up.
+  const held = async (keys, wait = 900) => { await win("press", keys, 400); await sleep(wait); };
+  for (const round of ["first", "second"]) { await held(AREA); await look(`18. ALT+SHIFT+A held, ${round} time`); await press(ESCAPE); await look("    one Escape"); await press(ESCAPE); await pattern(); }
+  await held(PRINT); await look("    PRINT SCREEN held"); await press(ESCAPE); await look("    one Escape"); await press(ESCAPE); await pattern();
+  await held(AREA); await win("drag", 100, 150, 500, 450); await sleep(1500); say("    ALT+SHIFT+A held, then drag, picture", await main.ask(compare(100, 150))); await pattern();
   const mainWindow = (await win.list()).find((w) => w.title === "Laqta").handle;
   await win("show", mainWindow, 6); await sleep(700); await pattern(); await press(PRINT); await press(ESCAPE); say("16. Laqta minimised, bar, Escape", `in front: ${await win("front")}`);
   await press(PRINT); await win("drag", 100, 150, 500, 450); await sleep(1800); say("    bar and drag", `in front: ${await win("front")}, picture ${await main.ask(compare(100, 150))}`);
