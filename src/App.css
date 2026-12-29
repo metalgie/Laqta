@@ -1,0 +1,17 @@
+/* What this file is for: how the window looks. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  padding: 16px;
+}
+
+/* The whole picture fits in the window, never stretched and never larger than life. */
+canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  margin: 0 auto;
+}

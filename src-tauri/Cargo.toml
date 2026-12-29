@@ -16,10 +16,12 @@ name = "laqta_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
-
-[dev-dependencies]
 serde_json = "1"
+tauri = { version = "2", features = [] }
+# The keyboard shortcut that works while another app is in front.
+tauri-plugin-global-shortcut = "2"
+# Takes the picture of the screen.
+xcap = "0.11"
 
 [lints.rust]
 unsafe_code = "forbid"
