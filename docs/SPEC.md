@@ -32,7 +32,8 @@ offline, after a one-time download of the voice model.
   elsewhere cancels nothing.
 - Clicking a spot adds a numbered pin and starts recording; clicking the next spot starts the next
   pin. The microphone is off until a spot is clicked.
-- Spoken English becomes text beside its pin, on this PC. The text can be corrected or typed instead.
+- Spoken English becomes text beside its pin, on this PC, while you are still talking. The text can
+  be corrected as it appears, or typed instead.
 - Pressing the shortcut again adds another picture to the same note.
 - Arrows, boxes and highlights can be drawn on a picture.
 - Everything is saved as you go.
@@ -66,19 +67,19 @@ model that runs on the PC. The hand-off is for agents that can open files on the
 
 ## Money, licence, publishing
 
-Free and open source under GPL 3.0; every component must be compatible with it. The GitHub
-repository is private until the owner opens it. Commits show `metalgie` and a no-reply email.
+Free and open source under GPL 3.0; every component must be compatible with it. The one exception is
+the voice model, which has NVIDIA's own licence and is downloaded separately (ADR 2). The GitHub
+repository has been public since 2026-12-29. Commits show `metalgie` and a no-reply email.
 
 ## Risks, in order
 
-1. On-PC voice may be too slow or may mishear technical words. **Proved first**, including on a PC
-   without a strong graphics card.
+1. On-PC voice may be too slow or may mishear technical words. **Proved on the owner's PC** without
+   using the graphics card (ADR 2). Still to be tried on an ordinary, slower PC.
 2. The package may not be clearer or cheaper for an AI than a plain screenshot. To be measured.
 3. The editor may not open fast enough to feel instant.
 4. Until 1.1, secrets in a picture cannot be covered, only cropped out when capturing.
 
 ## Open questions
 
-- How fast and accurate is good enough for voice? Owner decides after the first voice test.
 - Where captures are stored, and whether they need a backup. Owner decides before version 1.
-- When the repository goes public, and where the app is downloaded. Owner decides after version 1.
+- Where the app is downloaded. Owner decides after version 1.
