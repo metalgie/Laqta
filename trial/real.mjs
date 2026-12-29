@@ -17,7 +17,9 @@ const compare = (left, top) => `(() => { const c = document.querySelector("canva
 try {
   const [, , W, H] = (await win("screens")).split(";")[0].split(",").map(Number);
   say("screen", `${W}x${H}`); say("launch", await win("launch", exe, log, `${out}\\data`));
-  const { main, picker } = await pages(); await sleep(1500);
+  const asked = Date.now();
+  const { main, picker } = await pages().catch(async (error) => { say("windows", await win("windows")); say("Laqta", await win("ended", 100)); throw error; });
+  say("pages answered after", `${Date.now() - asked} ms`); await sleep(1500);
   const bar = async () => (await win.list()).find((w) => w.title.startsWith("Laqta: choose"));
   const look = async (name) => { const b = await bar(); say(name, `${b.shown ? "OPEN  " : "closed"} at ${b.box}, in front: ${await win("front")}, page ${JSON.stringify(await picker.ask(state))}`); };
   const press = async (keys, wait = 700) => { await win("press", keys); await sleep(wait); };

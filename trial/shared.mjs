@@ -17,14 +17,16 @@ export async function windows(hidden) {
   return call;
 }
 export async function pages() {
-  for (let i = 0; i < 60; i++) {
+  let seen = "no answer from the page port"; const end = Date.now() + 60_000;
+  while (Date.now() < end) {
     try {
-      const list = (await (await fetch("http://127.0.0.1:9333/json")).json()).filter((t) => t.type === "page" && t.url.includes("localhost"));
+      const all = await (await fetch("http://127.0.0.1:9333/json")).json(); seen = JSON.stringify(all.map((t) => [t.type, t.url]));
+      const list = all.filter((t) => t.type === "page" && t.url.includes("localhost"));
       if (list.length === 2) return { main: await connect(list.find((t) => !t.url.includes("#picker"))), picker: await connect(list.find((t) => t.url.includes("#picker"))) };
-    } catch {}
+    } catch (error) { seen += ` (${error.cause?.code ?? error.message})`.slice(0, 60); seen = seen.slice(-300); }
     await sleep(250);
   }
-  throw new Error("Laqta's two pages did not appear");
+  throw new Error(`Laqta's two pages did not appear: ${seen}`);
 }
 async function connect(target) {
   const socket = new WebSocket(target.webSocketDebuggerUrl);
