@@ -1,0 +1,35 @@
+# What this file is for: the Rust half of Laqta, its dependencies and its lint rules.
+[package]
+name = "laqta"
+version = "0.1.0"
+description = "Capture your screen, point and talk, and hand it to an AI agent."
+license = "GPL-3.0-only"
+repository = "https://github.com/metalgie/Laqta"
+edition = "2024"
+publish = false
+
+[lib]
+# The _lib ending avoids a name clash with the program itself on Windows.
+name = "laqta_lib"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+# Both crash the app when something goes wrong; errors must be handled instead.
+unwrap_used = "deny"
+expect_used = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
