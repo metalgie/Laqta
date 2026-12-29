@@ -77,4 +77,4 @@ jobs:
       - run: pnpm licenses list --prod
       - run: >-
           pnpm licenses list --prod --json | jq -e
-          'keys - ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "Zlib"] == []'
+          'keys - ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Zlib"] == []'
