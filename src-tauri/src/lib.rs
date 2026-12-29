@@ -3,6 +3,7 @@
 mod capture;
 mod desk;
 mod picker;
+mod print_screen;
 
 use tauri::plugin::{self, TauriPlugin};
 use tauri::{Manager, Url, Wry};

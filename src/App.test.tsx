@@ -71,12 +71,6 @@ test("before the first capture, the window says which keys to press", () => {
   expect(screen.queryByRole("img")).toBeNull();
 });
 
-test("the window says what to change when Windows keeps the Print Screen key for itself", () => {
-  render(<App />);
-  const help = screen.getByText(/Use the Print screen key to open screen capture/);
-  expect(help.textContent).toMatch(/start Laqta again/);
-});
-
 test("a capture is drawn at its full size, and Rust is told when it can be seen", async () => {
   render(<App />);
   act(() => {

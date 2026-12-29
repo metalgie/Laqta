@@ -16,10 +16,12 @@ name = "laqta_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Notices the Print Screen key, which Windows does not give out as a normal shortcut (ADR 3).
+handy-keys = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
-# The keyboard shortcut that works while another app is in front.
+# The other shortcuts, which work while another app is in front.
 tauri-plugin-global-shortcut = "2"
 # Takes the picture of the screen.
 xcap = "0.11"
