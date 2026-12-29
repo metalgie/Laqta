@@ -71,6 +71,12 @@ test("before the first capture, the window says which keys to press", () => {
   expect(screen.queryByRole("img")).toBeNull();
 });
 
+test("the window says what to change when Windows keeps the Print Screen key for itself", () => {
+  render(<App />);
+  const help = screen.getByText(/Use the Print screen key to open screen capture/);
+  expect(help.textContent).toMatch(/start Laqta again/);
+});
+
 test("a capture is drawn at its full size, and Rust is told when it can be seen", async () => {
   render(<App />);
   act(() => {
@@ -156,7 +162,7 @@ test("dragging over the picture keeps only that part, and the whole can come bac
   expect([canvas().width, canvas().height]).toEqual([20, 15]);
   expect(drawn.mock.lastCall?.[0]).toMatchObject({ width: 20, height: 15 });
 
-  fireEvent.click(screen.getByRole("button", { name: "Whole screen" }));
+  fireEvent.click(screen.getByRole("button", { name: "Whole picture" }));
   expect([canvas().width, canvas().height]).toEqual([40, 30]);
   expect(drawn.mock.lastCall?.[0]).toMatchObject({ width: 40, height: 30 });
   expect(screen.queryByRole("button")).toBeNull();

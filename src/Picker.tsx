@@ -30,20 +30,37 @@ function choose(area?: Area) {
   pick(area).catch(console.error);
 }
 
+/** The mouse stops on the screen's last dot, so an area that ends there takes that dot too. */
+function toEdge(area: Area, { width, height }: Opening): Area {
+  return {
+    ...area,
+    width: area.left + area.width >= width - 1 ? width - area.left : area.width,
+    height: area.top + area.height >= height - 1 ? height - area.top : area.height,
+  };
+}
+
 function close() {
   closePicker().catch(console.error);
 }
 
 function Choice({ opening }: { opening: Opening }) {
-  const { outline, handlers } = useDrag(opening, choose);
+  const { outline, handlers } = useDrag(opening, (area) => {
+    choose(toEdge(area, opening));
+  });
 
   useEffect(() => {
     const leave = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
+    // Otherwise the right button opens a web browser's menu: Refresh, Save as, Print.
+    const noMenu = (event: MouseEvent) => {
+      event.preventDefault();
+    };
     window.addEventListener("keydown", leave);
+    window.addEventListener("contextmenu", noMenu);
     return () => {
       window.removeEventListener("keydown", leave);
+      window.removeEventListener("contextmenu", noMenu);
     };
   }, []);
 

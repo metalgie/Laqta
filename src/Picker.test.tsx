@@ -72,6 +72,17 @@ test("with the bar open, a drag picks that area straight away, in the screen's o
   expect(screen.queryByTestId("surface")).toBeNull();
 });
 
+test("a drag into the last corner takes the last dots, where the mouse can go no further", () => {
+  open(true);
+  const surface = screen.getByTestId("surface");
+  fireEvent.pointerDown(surface, { clientX: 100, clientY: 50, button: 0 });
+  // The mouse stops on the screen's last dot: 3999 of 4000 across, and 1999 of 2000 down.
+  fireEvent.pointerUp(surface, { clientX: 3999 / 4, clientY: 1999 / 4 });
+  expect(rust.asked).toEqual([
+    ["pick", { area: { left: 400, top: 200, width: 3600, height: 1800 } }],
+  ]);
+});
+
 test("the bar can take the whole screen", () => {
   open(true);
   fireEvent.click(screen.getByRole("button", { name: "Whole screen" }));
@@ -97,6 +108,13 @@ test("Escape and the close button leave without a picture, even in the middle of
   expect(rust.asked).toHaveLength(2);
   expect(rust.asked[1]).toEqual(["close_picker", undefined]);
   expect(screen.queryByTestId("surface")).toBeNull();
+});
+
+test("the right button does not open a web browser's menu over the screen", () => {
+  open(true);
+  for (const part of [screen.getByTestId("surface"), screen.getByRole("toolbar")]) {
+    expect(fireEvent.contextMenu(part)).toBe(false); // false: the menu was stopped
+  }
 });
 
 test("a plain click picks nothing and leaves the bar open", () => {
