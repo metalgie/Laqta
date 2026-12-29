@@ -1,6 +1,7 @@
 //! From the shortcuts to a picture of the screen in Laqta's window.
 
 use crate::desk::{Desk, News};
+use crate::front::come_forward;
 use crate::{picker, print_screen};
 use serde::Deserialize;
 use std::error::Error;
@@ -92,7 +93,7 @@ fn keys_taken(names: &[&str]) -> Option<String> {
 fn open_picker(app: &AppHandle, bar: bool) {
     if let Err(error) = picker::open(app, bar) {
         eprintln!("the picker did not open: {error}");
-        fail(app);
+        fail(app, None);
     }
 }
 
@@ -105,17 +106,17 @@ fn whole_screen(app: &AppHandle) {
         }
         Err(error) => {
             eprintln!("the mouse was not found: {error}");
-            fail(app);
+            fail(app, None);
         }
     }
 }
 
-/// Tells the user that there is no picture.
-fn fail(app: &AppHandle) {
+/// Tells the user that there is no picture, on the screen with this place if it is known.
+fn fail(app: &AppHandle, at: Option<PhysicalPosition<i32>>) {
     app.state::<Desk>().tell(News::Problem(
         "The screen could not be captured. Please try again.".into(),
     ));
-    come_forward(app);
+    come_forward(app, at);
 }
 
 /// The window calls this when it opens, to be sent every capture and problem.
@@ -150,11 +151,11 @@ pub fn start(app: AppHandle, asked: Instant, at: PhysicalPosition<i32>, area: Op
             Ok(picture) => {
                 desk.pressed_at(asked);
                 desk.tell(picture);
-                come_forward(&app);
+                come_forward(&app, Some(at));
             }
             Err(error) => {
                 eprintln!("the capture failed: {error}");
-                fail(&app);
+                fail(&app, Some(at));
             }
         }
     });
@@ -185,19 +186,6 @@ fn fit(area: Area, width: u32, height: u32) -> Option<Area> {
         ..area
     };
     (area.width > 0 && area.height > 0).then_some(area)
-}
-
-fn come_forward(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
-        return;
-    };
-    let result = window
-        .unminimize()
-        .and_then(|()| window.show())
-        .and_then(|()| window.set_focus());
-    if let Err(error) = result {
-        eprintln!("the window did not come forward: {error}");
-    }
 }
 
 #[cfg(test)]
