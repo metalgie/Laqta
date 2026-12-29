@@ -1,0 +1,6 @@
+# What this file is for: files the formatter must leave alone (generated, or formatted by Rust).
+dist/
+pnpm-lock.yaml
+src-tauri/target/
+src-tauri/gen/
+CHANGELOG.md
