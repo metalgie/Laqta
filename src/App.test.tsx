@@ -203,3 +203,15 @@ test("a new capture arrives whole, even in the middle of a drag", () => {
   fireEvent.pointerUp(canvas(), { clientX: 60, clientY: 40 });
   expect(canvas().width).toBe(50);
 });
+
+test("a drag keeps its starting spot when the picture moves and shrinks meanwhile", () => {
+  drag("none"); // started at the picture's dot (10, 5), shown at twice its size
+  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 100, 40, 30), // now lower on the page, and at its real size
+  );
+  fireEvent.pointerMove(canvas(), { clientX: 30, clientY: 120 });
+  const { left, top, width, height } = screen.getByTestId("selection").style;
+  expect([left, top, width, height]).toEqual(["10px", "105px", "20px", "15px"]);
+  fireEvent.pointerUp(canvas(), { clientX: 30, clientY: 120 });
+  expect([canvas().width, canvas().height]).toEqual([20, 15]);
+});

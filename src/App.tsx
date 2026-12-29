@@ -2,7 +2,7 @@
 import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./App.css";
 import { type Picture, pictureShown, watchCaptures } from "./captures";
-import { type Area, type Point, between, crop, selected } from "./crop";
+import { type Area, type Point, between, crop, selected, toPage, toPicture } from "./crop";
 
 export function App() {
   const [capture, setCapture] = useState<{ number: number; picture: Picture }>();
@@ -47,6 +47,7 @@ function Welcome() {
 function Capture({ picture }: { picture: Picture }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [part, setPart] = useState<Picture>();
+  // The start is a place in the picture, because the picture can move on the page during a drag.
   const [drag, setDrag] = useState<{ from: Point; outline: Area }>();
   const visible = part ?? picture;
 
@@ -82,18 +83,18 @@ function Capture({ picture }: { picture: Picture }) {
     if (event.button !== 0) return;
     // Keeps the drag going when the mouse leaves the picture, or even the window.
     event.currentTarget.setPointerCapture(event.pointerId);
-    follow(event, spot(event));
+    follow(event, toPicture(spot(event), event.currentTarget.getBoundingClientRect()));
   }
 
   function follow(event: PointerEvent<HTMLCanvasElement>, from: Point) {
     const shown = event.currentTarget.getBoundingClientRect();
-    setDrag({ from, outline: between(from, spot(event), shown) });
+    setDrag({ from, outline: between(toPage(from, shown), spot(event), shown) });
   }
 
   function finish(event: PointerEvent<HTMLCanvasElement>) {
     if (!drag) return;
     const shown = event.currentTarget.getBoundingClientRect();
-    const area = selected(drag.from, spot(event), shown, visible);
+    const area = selected(toPage(drag.from, shown), spot(event), shown, visible);
     if (area) setPart(crop(visible, area));
     setDrag(undefined);
   }

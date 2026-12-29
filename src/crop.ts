@@ -16,6 +16,16 @@ export interface Area {
 /** A drag shorter than this, in either direction, is a click that slipped. */
 const SMALLEST_DRAG = 5;
 
+/** Where a point on the page falls in the shown picture: 0 is its left or top edge, 1 the other. */
+export function toPicture(point: Point, shown: Area): Point {
+  return { x: (point.x - shown.left) / shown.width, y: (point.y - shown.top) / shown.height };
+}
+
+/** Where that is on the page now. The picture may have moved or changed size since. */
+export function toPage(point: Point, shown: Area): Point {
+  return { x: shown.left + point.x * shown.width, y: shown.top + point.y * shown.height };
+}
+
 /** The part of the page between two corners, without what falls outside the shown picture. */
 export function between(from: Point, to: Point, shown: Area): Area {
   const inside = (value: number, start: number, length: number) =>
