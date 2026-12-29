@@ -1,0 +1,2 @@
+# What this file is for: settings for pnpm, which installs the packages the window is built from.
+saveExact: true

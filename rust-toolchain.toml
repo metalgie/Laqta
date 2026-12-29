@@ -1,0 +1,4 @@
+# What this file is for: everyone, including CI, builds with exactly this Rust version.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]

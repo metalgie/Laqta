@@ -1,0 +1,21 @@
+# What this file is for: a weekly pull request with updates to the parts Laqta is built from.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      window: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule: { interval: weekly }
+    groups:
+      rust: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }
