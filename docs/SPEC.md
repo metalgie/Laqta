@@ -67,7 +67,7 @@ model that runs on the PC. The hand-off is for agents that can open files on the
 ## Money, licence, publishing
 
 Free and open source under GPL 3.0; every component must be compatible with it. The GitHub
-repository is private until the owner opens it. Commits show `metalgie` and a no-reply email.
+repository has been public since 2026-12-29. Commits show `metalgie` and a no-reply email.
 
 ## Risks, in order
 
@@ -81,4 +81,4 @@ repository is private until the owner opens it. Commits show `metalgie` and a no
 
 - How fast and accurate is good enough for voice? Owner decides after the first voice test.
 - Where captures are stored, and whether they need a backup. Owner decides before version 1.
-- When the repository goes public, and where the app is downloaded. Owner decides after version 1.
+- Where the app is downloaded. Owner decides after version 1.
