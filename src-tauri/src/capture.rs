@@ -1,7 +1,7 @@
 //! From the shortcuts to a picture of the screen in Laqta's window.
 
 use crate::desk::{Desk, News};
-use crate::picker;
+use crate::{picker, print_screen};
 use serde::Deserialize;
 use std::error::Error;
 use std::time::Instant;
@@ -12,10 +12,9 @@ use xcap::Monitor;
 
 type Action = fn(&AppHandle);
 
-/// Each works in every app: the keys, their name for the user, and what they do.
-/// `src/App.tsx` shows the same keys to the user.
-const SHORTCUTS: [(&str, &str, Action); 3] = [
-    ("PrintScreen", "Print Screen", |app| open_picker(app, true)),
+/// Each works in every app: the keys, their name for the user, and what they do. Print Screen opens
+/// the picker with its bar. `src/App.tsx` shows the same keys to the user.
+const SHORTCUTS: [(&str, &str, Action); 2] = [
     ("Alt+Shift+A", "Alt + Shift + A", |app| {
         open_picker(app, false);
     }),
@@ -50,6 +49,28 @@ pub fn listen(app: &App) {
     if let Some(problem) = keys_taken(&taken) {
         app.state::<Desk>().tell(News::Problem(problem));
     }
+
+    let (pressed, stopped) = (app.handle().clone(), app.handle().clone());
+    let watching = print_screen::watch(
+        move || {
+            let app = pressed.clone();
+            let opening = pressed.run_on_main_thread(move || open_picker(&app, true));
+            if let Err(error) = opening {
+                eprintln!("the picker was not asked to open: {error}");
+            }
+        },
+        move || no_print_screen(&stopped),
+    );
+    if let Err(error) = watching {
+        eprintln!("Print Screen is not available: {error}");
+        no_print_screen(app.handle());
+    }
+}
+
+fn no_print_screen(app: &AppHandle) {
+    app.state::<Desk>().tell(News::Problem(
+        "Laqta cannot notice the Print Screen key. Restart Laqta, or use the other keys.".into(),
+    ));
 }
 
 fn keys_taken(names: &[&str]) -> Option<String> {
@@ -210,8 +231,11 @@ mod tests {
     #[test]
     fn the_user_hears_exactly_which_keys_are_taken() {
         assert_eq!(keys_taken(&[]), None);
-        let words = keys_taken(&["Print Screen", "Alt + Shift + A"]).unwrap();
-        assert!(words.contains("Print Screen, Alt + Shift + A"), "{words}");
+        let words = keys_taken(&["Alt + Shift + S", "Alt + Shift + A"]).unwrap();
+        assert!(
+            words.contains("Alt + Shift + S, Alt + Shift + A"),
+            "{words}"
+        );
     }
 
     /// GitHub's computers have no real screen, so this runs only by hand. It keeps no picture.
