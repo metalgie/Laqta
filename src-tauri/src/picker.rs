@@ -85,6 +85,7 @@ pub fn open(app: &AppHandle, bar: bool) -> Result<(), Box<dyn Error>> {
     let (corner, size) = (*screen.position(), *screen.size());
     let picker = app.state::<Picker>();
     picker.closed(); // so that moving it to this screen is not taken for going astray
+    window.unminimize()?; // or it would open out of sight
     // The place comes first: moving to a screen with another scaling changes the size.
     window.set_position(corner)?;
     window.set_size(size)?;

@@ -57,6 +57,12 @@ try {
   const mainWindow = (await win.list()).find((w) => w.title === "Laqta").handle;
   await win("show", mainWindow, 6); await sleep(700); await pattern(); await press(PRINT); await press(ESCAPE); say("16. Laqta minimised, bar, Escape", `in front: ${await win("front")}`);
   await press(PRINT); await win("drag", 100, 150, 500, 450); await sleep(1800); say("    bar and drag", `in front: ${await win("front")}, picture ${await main.ask(compare(100, 150))}`);
+  for (const when of ["open", "closed"]) {
+    await pattern(); if (when === "open") await press(PRINT);
+    await win("show", (await bar()).handle, 6); await sleep(900); await look(`19. another program minimises the bar while ${when}`); await pattern();
+    for (const time of ["first", "second"]) { await press(PRINT, 1000); await look(`    PRINT SCREEN, ${time} time`); await press(ESCAPE); await pattern(); }
+    await press(PRINT, 1000); await win("drag", 100, 150, 450, 400); await sleep(1500); say("    drag, picture, should be 350x250", await main.ask(compare(100, 150)));
+  }
   say("page problems", [main.problems, picker.problems]);
   await win("close", mainWindow); say("17. Laqta's window closed", await win("ended", 5000));
 } catch (error) { console.log("STOPPED:", error.stack); process.exitCode = 1; }
