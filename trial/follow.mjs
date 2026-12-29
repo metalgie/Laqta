@@ -34,6 +34,19 @@ try {
     await win("show", l.handle, 6); await sleep(600); await capture(from); l = await look("filling and minimised, captured the first", from, true);
     await win("show", l.handle, 9); await sleep(700); await look("made normal again", from);
   }
+  // Laqta's window lies over the pattern: is it left out of every picture, also right after the last one?
+  const compare = (left, top) => `(() => { const c = document.querySelector("canvas"); if (!c) return "NO PICTURE";
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let wrong = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const X = Math.floor((x + ${left}) / 100), Y = Math.floor((y + ${top}) / 100), i = (y * c.width + x) * 4; if (d[i] !== 40 + X * 37 % 200 || d[i + 1] !== 40 + Y * 53 % 200 || d[i + 2] !== (X + Y) * 29 % 256) wrong++; }
+    return c.width + "x" + c.height + ", wrong dots: " + wrong; })()`;
+  for (const [name, [x, y, w, h]] of [["main", first], ["second", second]]) {
+    say(`--- Laqta over the pattern, ${name} screen`, await win("pattern", x, y, w, h)); await win("click", x + w - 6, y + 6); await sleep(400);
+    const seen = [];
+    for (let i = 0; i < 12; i++) { await capture([x, y]); seen.push(await main.ask(compare(0, 0))); }
+    const l = await laqta(); say("12 whole pictures in a row", [...new Set(seen)].join(" | ")); say("  Laqta's window", `${l.box}, in front ${l.front}, hidden from other programs ${l.affinity !== 0}`);
+    await win("cursor", x + 60, y + 60); await win("press", "2C"); await sleep(900); await win("drag", x + 150, y + 201, x + 750, y + 621); await sleep(1500); say("dragged across Laqta, should be 600x420", await main.ask(compare(150, 201)));
+    await win("pattern-off");
+  }
   say("page problems", [main.problems, picker.problems]);
 } catch (error) { console.log("STOPPED:", error.stack); process.exitCode = 1; }
 finally { await win("stop"); win.end(); await sleep(300); try { console.log("--- Laqta's own log\n" + readFileSync(log, "utf8")); } catch {} }
