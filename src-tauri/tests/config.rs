@@ -42,6 +42,8 @@ fn the_window_holds_only_the_permissions_it_uses() {
         .map(|file| json!([file["windows"], file["permissions"], file["remote"]]))
         .collect();
 
-    // One file, for the main window, with no permissions and no outside addresses.
-    assert_eq!(granted, [json!([["main"], [], null])]);
+    // One file, for the main window, with no outside addresses. The window may wait for captures
+    // and say when one can be seen; both are Laqta's own commands.
+    let commands = ["allow-watch-captures", "allow-picture-shown"];
+    assert_eq!(granted, [json!([["main"], commands, null])]);
 }

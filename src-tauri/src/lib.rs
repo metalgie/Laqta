@@ -1,5 +1,8 @@
 //! The Rust half of Laqta: the parts that talk to the computer itself.
 
+mod capture;
+mod desk;
+
 use tauri::plugin::{self, TauriPlugin};
 use tauri::{Manager, Url, Wry};
 
@@ -7,6 +10,16 @@ use tauri::{Manager, Url, Wry};
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(stay_inside())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .manage(desk::Desk::default())
+        .invoke_handler(tauri::generate_handler![
+            capture::watch_captures,
+            capture::picture_shown
+        ])
+        .setup(|app| {
+            capture::listen(app);
+            Ok(())
+        })
         .run(tauri::generate_context!())
 }
 
