@@ -8,10 +8,29 @@ main {
   padding: 16px;
 }
 
-/* The whole picture fits in the window, never stretched and never larger than life. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  margin-bottom: 16px;
+}
+
+/* The whole picture fits in the window under the bar (32 + 16) and inside the padding (32), never
+   stretched and never larger than life. */
 canvas {
   display: block;
   max-width: 100%;
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh - 80px);
   margin: 0 auto;
+  cursor: crosshair;
+  touch-action: none; /* a finger or pen drags over the picture instead of scrolling */
+}
+
+/* The area being dragged: bright inside, dimmed around it. Placed on the window, like the mouse. */
+.selection {
+  position: fixed;
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
+  pointer-events: none;
 }

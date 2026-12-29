@@ -17,6 +17,8 @@ The one map of how Laqta is put together. Rewrite it when the shape changes; nev
 3. The picture goes to `src-tauri/src/desk.rs`, which keeps the latest one and sends it to the window
    as plain dots: making a picture file first would be slower.
 4. The window draws it (`src/App.tsx`) and tells Rust, which prints how long it all took.
+5. Dragging over the picture keeps only that part (`src/crop.ts`). The whole picture stays in memory, so
+   it can come back, until the next capture.
 
 ## Where data lives
 
