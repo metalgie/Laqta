@@ -11,6 +11,8 @@ use tauri::{Manager, Url, Wry};
 /// Opens the app and keeps it running until its main window is closed.
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
+        // Otherwise Tauri takes the raw keys while Laqta's window is in front, and `print_screen` sees none.
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         .plugin(stay_inside())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(desk::Desk::default())

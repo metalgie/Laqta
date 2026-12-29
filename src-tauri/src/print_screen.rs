@@ -13,19 +13,8 @@ pub fn watch(
 ) -> Result<()> {
     let keyboard = HotkeyManager::new_with_blocking()?;
     keyboard.register(alone()?)?;
-    // Only for the trial on GitHub's computers: every key event the library sees.
-    if std::env::var("GITHUB_ACTIONS").is_ok() {
-        let seen = handy_keys::KeyboardListener::new()?;
-        thread::spawn(move || {
-            let start = std::time::Instant::now();
-            while let Ok(e) = seen.recv() {
-                eprintln!("KEY {:>7} ms {:?} {} with {:?} changed {:?}", start.elapsed().as_millis(), e.key, if e.is_key_down { "down" } else { "up" }, e.modifiers, e.changed_modifier);
-            }
-        });
-    }
     thread::spawn(move || {
         while let Ok(event) = keyboard.recv() {
-            eprintln!("HOTKEY {:?}", event.state);
             if event.state == HotkeyState::Pressed {
                 pressed();
             }
