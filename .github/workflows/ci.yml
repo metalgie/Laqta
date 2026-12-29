@@ -53,8 +53,6 @@ jobs:
       - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
         with:
           tool: cargo-nextest@0.9.154
-      # The Rust half expects the window's build folder to exist; empty is fine for checks.
-      - run: mkdir -p dist
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
       - run: cargo nextest run --manifest-path src-tauri/Cargo.toml --locked
@@ -73,3 +71,10 @@ jobs:
           tool: cargo-deny@0.22.3
       - run: pnpm audit --audit-level high
       - run: cargo deny --manifest-path src-tauri/Cargo.toml check
+      # The window's packages: only licences that can be combined with GPL 3.0 may ship.
+      # The Rust half has its own list in src-tauri/deny.toml.
+      - run: pnpm install --frozen-lockfile --prod
+      - run: pnpm licenses list --prod
+      - run: >-
+          pnpm licenses list --prod --json | jq -e
+          'keys - ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "Zlib"] == []'
