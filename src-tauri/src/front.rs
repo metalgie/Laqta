@@ -1,6 +1,34 @@
-//! Brings Laqta's main window to the front, on the screen the user is working on.
+//! Laqta's main window: keeps it out of the pictures, and brings it to the front on the screen the
+//! user is working on.
 
+use std::time::Duration;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
+
+/// Windows needs a few repaints before it leaves a window out of pictures.
+const REPAINTS: Duration = Duration::from_millis(60);
+
+/// Takes a picture without Laqta's window in it: what is behind it is pictured instead. The user
+/// still sees the window, and before and after this moment other programs can picture it.
+pub fn without_window<T>(app: &AppHandle, take: impl FnOnce() -> T) -> T {
+    let window = app.get_webview_window("main").filter(|window| {
+        window.is_visible().unwrap_or(true) && !window.is_minimized().unwrap_or(false)
+    });
+    let Some(window) = window else {
+        return take();
+    };
+    let leave_out = |out| {
+        // Asking for something afterwards waits until it is done.
+        let done = window.set_content_protected(out);
+        if let Err(error) = done.and_then(|()| window.is_visible()) {
+            eprintln!("the window may be in the picture: {error}");
+        }
+    };
+    leave_out(true);
+    std::thread::sleep(REPAINTS);
+    let picture = take();
+    leave_out(false);
+    picture
+}
 
 /// Shows the window over everything else. `at` is a place on the screen it must be on; without one
 /// it stays where it was.
