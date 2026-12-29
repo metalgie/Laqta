@@ -14,7 +14,8 @@ The one map of how Laqta is put together. Rewrite it when the shape changes; nev
 ## How a capture moves through them
 
 1. When the main window opens, it asks Rust to send it news (`src/captures.ts`).
-2. A shortcut reaches `src-tauri/src/capture.rs` from any app. Print Screen opens the picker with its bar,
+2. A shortcut reaches `src-tauri/src/capture.rs` from any app; Print Screen comes through
+   `src-tauri/src/print_screen.rs`, which watches the keyboard for it. It opens the picker with its bar,
    Alt + Shift + A opens it without (`src-tauri/src/picker.rs`), and Alt + Shift + S skips it. Rust then
    pictures the chosen area, or the whole screen, before the main window comes forward. Windows leaves
    the picker itself out of every picture.

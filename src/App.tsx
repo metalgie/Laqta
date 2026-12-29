@@ -52,11 +52,6 @@ function Welcome() {
           <kbd>Alt + Shift + S</kbd> takes the whole screen at once
         </li>
       </ul>
-      <p>
-        If Windows opens its own tool on Print Screen, search for &quot;print screen&quot; in
-        Windows&apos; Settings, switch off &quot;Use the Print screen key to open screen
-        capture&quot;, and start Laqta again.
-      </p>
     </>
   );
 }
