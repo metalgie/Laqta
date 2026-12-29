@@ -195,7 +195,10 @@ mod tests {
         let first = desk.begin();
         assert!(first.is_some());
         assert!(desk.begin().is_none());
-        assert!(desk.begin().is_none(), "being refused must not free the place");
+        assert!(
+            desk.begin().is_none(),
+            "being refused must not free the place"
+        );
         drop(first);
         assert!(desk.begin().is_some());
     }
