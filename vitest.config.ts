@@ -4,5 +4,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
+  test: {
+    environment: "jsdom",
+    globals: true, // Testing Library needs this to clear the page after each test
+    include: ["src/**/*.test.{ts,tsx}"],
+  },
 });
