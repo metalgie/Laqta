@@ -25,7 +25,7 @@ answers to pick from.
 - Test first. Small pull requests. Never push to `main`.
 - Nothing is done without proof: a run, a screenshot or a green check. Never hide a command's failure.
 - Every finished change is reviewed before the next starts.
-- New dependencies must be compatible with GPL 3.0.
+- New dependencies must be compatible with GPL 3.0. The voice model is the one exception (ADR 2).
 - Commits use `metalgie` and the no-reply address set in this repository. Never the owner's email.
 
 ## Skills
