@@ -1,7 +1,7 @@
 //! From the shortcuts to a picture of the screen in Laqta's window.
 
 use crate::desk::{Desk, News};
-use crate::front::come_forward;
+use crate::front::{come_forward, without_window};
 use crate::{picker, print_screen};
 use serde::Deserialize;
 use std::error::Error;
@@ -145,9 +145,7 @@ pub fn start(app: AppHandle, asked: Instant, at: PhysicalPosition<i32>, area: Op
         let Some(_capturing) = desk.begin() else {
             return; // the last capture has not finished yet
         };
-        // The picture is taken before the window comes forward. A window that is already showing is
-        // in the picture too, until issue 10 settles how to keep it out.
-        match take(at, area) {
+        match without_window(&app, || take(at, area)) {
             Ok(picture) => {
                 desk.pressed_at(asked);
                 desk.tell(picture);
