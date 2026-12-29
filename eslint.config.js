@@ -19,7 +19,7 @@ const rawHtml = `/^(${[
 ].join("|")})$/`;
 
 export default defineConfig([
-  globalIgnores(["dist/", "src-tauri/"]),
+  globalIgnores(["dist/", "src-tauri/", "tmp/"]),
   {
     files: ["src/**/*.{ts,tsx}", "*.config.ts"],
     extends: [

@@ -2,6 +2,7 @@
 
 mod capture;
 mod desk;
+mod front;
 mod picker;
 mod print_screen;
 
