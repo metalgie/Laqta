@@ -68,8 +68,27 @@ jobs:
         with:
           name: laqta
           path: exe
+      - name: Leave the Print Screen key to other programs
+        run: reg add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f
       - run: node trial/real.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
         timeout-minutes: 5
+  switch:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: laqta
+          path: exe
+      - run: node trial/switch.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
+        timeout-minutes: 4
   see:
     needs: build
     runs-on: windows-latest
@@ -85,6 +104,8 @@ jobs:
         with:
           name: laqta
           path: exe
+      - name: Leave the Print Screen key to other programs
+        run: reg add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f
       - run: node trial/see.mjs "$env:GITHUB_WORKSPACE\exe\seen.exe" "$env:RUNNER_TEMP\laqta-trial"
         timeout-minutes: 4
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -139,6 +160,8 @@ jobs:
           DisplaySwitch.exe /extend
           Start-Sleep -Seconds 8
           exit 0
+      - name: Leave the Print Screen key to other programs
+        run: reg add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f
       - run: node trial/prepare.mjs ${{ matrix.side }} 150
         timeout-minutes: 2
       - run: node trial/screens.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"

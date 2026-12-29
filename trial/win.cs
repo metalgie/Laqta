@@ -81,7 +81,7 @@ public static class Win {
   /// Real keys and a real mouse would land in whatever the user is doing, so only GitHub's own computers may use them.
   static void OnlyOnGitHub() { if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") throw new InvalidOperationException("real keys and mouse are only for GitHub's computers"); }
   static void Mouse(uint f) { mouse_event(f, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(30); }
-  static string Name(IntPtr h) { if (h == IntPtr.Zero) return "nothing"; if (pattern != null && h == (IntPtr)pattern.Invoke((Func<IntPtr>)(() => pattern.Handle))) return "pattern"; uint q; GetWindowThreadProcessId(h, out q); if (q == laqta) return Text(h) == "Laqta" ? "Laqta's window" : "the bar"; return "another window (" + Class(h) + ")"; }
+  static string Name(IntPtr h) { if (h == IntPtr.Zero) return "nothing"; if (pattern != null && h == (IntPtr)pattern.Invoke((Func<IntPtr>)(() => pattern.Handle))) return "pattern"; uint q; GetWindowThreadProcessId(h, out q); if (q == laqta) return Text(h) == "Laqta" ? "Laqta's window" : "the bar"; string who; try { who = Process.GetProcessById((int)q).ProcessName; } catch { who = "?"; } return "another window (" + who + ": " + Text(h) + ", " + Class(h) + ")"; }
 
   static string Do(string[] a) {
     switch (a[0]) {
