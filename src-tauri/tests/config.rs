@@ -1,16 +1,35 @@
-//! Guards the app's safety settings, so nobody can loosen them without a test failing.
+//! Guards the app's safety settings: any change to them, looser or tighter, fails here first.
+//! If a change is on purpose, update the expected value in the same pull request and say why.
 
-use serde_json::Value;
+use serde_json::{Value, json};
+use std::fs;
+use std::path::Path;
+
+fn read(file: &Path) -> Value {
+    serde_json::from_str(&fs::read_to_string(file).unwrap_or_default()).unwrap_or_default()
+}
 
 #[test]
-fn window_may_only_load_laqtas_own_content() {
-    let config: Value = serde_json::from_str(include_str!("../tauri.conf.json"))
-        .expect("tauri.conf.json is valid JSON");
-    let csp = config["app"]["security"]["csp"]
-        .as_str()
-        .expect("a content security policy is set");
+fn the_window_follows_exactly_the_agreed_safety_policy() {
+    let config = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json"));
 
-    assert!(csp.starts_with("default-src 'self';"), "policy was: {csp}");
-    assert!(!csp.contains("https:"), "policy was: {csp}");
-    assert!(!csp.contains('*'), "policy was: {csp}");
+    assert_eq!(
+        config["app"]["security"],
+        json!({
+            "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+        })
+    );
+}
+
+#[test]
+fn the_window_holds_only_the_permissions_it_uses() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
+    let granted: Vec<Value> = fs::read_dir(folder)
+        .unwrap()
+        .map(|file| read(&file.unwrap().path()))
+        .map(|file| json!([file["windows"], file["permissions"], file["remote"]]))
+        .collect();
+
+    // One file, for the main window, with no permissions and no outside addresses.
+    assert_eq!(granted, [json!([["main"], [], null])]);
 }
