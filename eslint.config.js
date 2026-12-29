@@ -4,6 +4,10 @@ import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+// Ways to turn text into parts of the page.
+const rawHtml =
+  "/^(dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment)$/";
+
 export default defineConfig([
   globalIgnores(["dist/", "src-tauri/"]),
   {
@@ -19,8 +23,7 @@ export default defineConfig([
       "no-restricted-syntax": [
         "error",
         {
-          selector:
-            ":matches(JSXIdentifier, Identifier)[name=/^(dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML)$/]",
+          selector: `:matches(JSXIdentifier, Identifier)[name=${rawHtml}], Literal[value=${rawHtml}]`,
           message: "Never insert raw HTML; render text instead.",
         },
       ],
