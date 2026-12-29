@@ -7,3 +7,6 @@ export function App() {
     </main>
   );
 }
+
+// Deliberate mistake: proves CI goes red. Removed in the next commit.
+export const wrong: number = "text";
