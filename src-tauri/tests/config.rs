@@ -34,16 +34,34 @@ fn no_other_config_file_can_override_the_safety_policy() {
 }
 
 #[test]
-fn the_window_holds_only_the_permissions_it_uses() {
+fn each_window_holds_only_the_permissions_it_uses() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
-    let granted: Vec<Value> = fs::read_dir(folder)
+    let mut granted: Vec<Value> = fs::read_dir(folder)
         .unwrap()
         .map(|file| read(&file.unwrap().path()))
         .map(|file| json!([file["windows"], file["permissions"], file["remote"]]))
         .collect();
+    granted.sort_by_key(|grant| grant[0].to_string());
 
-    // One file, for the main window, with no outside addresses. The window may wait for captures
-    // and say when one can be seen; both are Laqta's own commands.
-    let commands = ["allow-watch-captures", "allow-picture-shown"];
-    assert_eq!(granted, [json!([["main"], commands, null])]);
+    // One file for each window, with no outside addresses, and only Laqta's own commands. The main
+    // window waits for captures and says when one can be seen. The picker over the screen hears when
+    // it opens and answers with what the user chose; it never gets a picture.
+    let main = ["allow-watch-captures", "allow-picture-shown"];
+    let picker = ["allow-watch-picker", "allow-pick", "allow-close-picker"];
+    assert_eq!(
+        granted,
+        [
+            json!([["main"], main, null]),
+            json!([["picker"], picker, null])
+        ]
+    );
+}
+
+#[test]
+fn the_picker_stays_out_of_every_capture() {
+    let config = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json"));
+    let picker = &config["app"]["windows"][1];
+    assert_eq!(picker["label"], "picker");
+    assert_eq!(picker["contentProtected"], true);
+    assert_eq!(picker["visible"], false);
 }

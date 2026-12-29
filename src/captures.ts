@@ -1,5 +1,7 @@
-// What this file is for: the window's side of the conversation with src-tauri/src/capture.rs.
+// What this file is for: the window's side of the conversation with src-tauri/src/capture.rs
+// and picker.rs.
 import { Channel, invoke } from "@tauri-apps/api/core";
+import type { Area } from "./crop";
 
 export interface Picture {
   width: number;
@@ -22,6 +24,29 @@ export async function watchCaptures(tell: (news: News) => void): Promise<void> {
 /** Tells Rust that a new picture can be seen, so it can time the capture. */
 export async function pictureShown(): Promise<void> {
   await invoke("picture_shown");
+}
+
+/** What the picker covers: a screen this many dots wide and high, with or without the bar. */
+export interface Opening {
+  bar: boolean;
+  width: number;
+  height: number;
+}
+
+/** Asks Rust to say when the picker opens, and with null when it closes, from now on. */
+export async function watchPicker(tell: (opening: Opening | null) => void): Promise<void> {
+  const openings = new Channel<Opening | null>();
+  openings.onmessage = tell;
+  await invoke("watch_picker", { openings });
+}
+
+/** Captures this area of the screen under the picker, or all of it, and closes the picker. */
+export async function pick(area?: Area): Promise<void> {
+  await invoke("pick", { area: area ?? null });
+}
+
+export async function closePicker(): Promise<void> {
+  await invoke("close_picker");
 }
 
 /** A picture arrives as its width and height, four bytes each, and then its dots. */

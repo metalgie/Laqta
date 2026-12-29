@@ -65,7 +65,9 @@ function picture(width: number, height: number, dots = width * height): ArrayBuf
 
 test("before the first capture, the window says which keys to press", () => {
   render(<App />);
-  expect(screen.getByText(/Alt \+ Shift \+ S/)).toBeTruthy();
+  for (const keys of ["Print Screen", "Alt + Shift + A", "Alt + Shift + S"]) {
+    expect(screen.getByText(keys)).toBeTruthy();
+  }
   expect(screen.queryByRole("img")).toBeNull();
 });
 

@@ -16,6 +16,7 @@ name = "laqta_lib"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 # The keyboard shortcut that works while another app is in front.

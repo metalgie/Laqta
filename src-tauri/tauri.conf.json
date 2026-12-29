@@ -9,7 +9,23 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Laqta", "width": 800, "height": 600 }],
+    "windows": [
+      { "title": "Laqta", "width": 800, "height": 600 },
+      {
+        "label": "picker",
+        "title": "Laqta: choose what to capture",
+        "url": "index.html#picker",
+        "visible": false,
+        "focus": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "contentProtected": true
+      }
+    ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
     }
