@@ -24,4 +24,6 @@ alone opens the bar and reaches no other program. The other shortcuts are still 
   Issue 18, the ordinary PC, must check that this costs nothing worth noticing.
 - Windows shows no keys to such a program while a program run as administrator is in front, and a
   full-screen Remote Desktop keeps them (issue 21). There, Print Screen does what it does without Laqta.
+- Tauri must not ask for raw keyboard input (`device_event_filter` in `src-tauri/src/lib.rs`): with it, the
+  library sees no keys while Laqta's own window is in front, and every second press is lost.
 - `unsafe` Rust stays forbidden in Laqta's own code; the library contains what is needed.
