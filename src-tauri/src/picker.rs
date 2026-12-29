@@ -8,7 +8,7 @@ use std::error::Error;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, PhysicalPosition, State, Window, WindowEvent};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, State, Window, WindowEvent};
 
 const WINDOW: &str = "picker";
 
@@ -55,6 +55,14 @@ impl Picker {
         Some(corner)
     }
 
+    /// Whether it is open but not exactly over its screen: Windows can move it to another screen
+    /// (Win + Shift + arrow) or resize it (Win + Up). A drag there would picture the wrong area.
+    fn astray(&self, corner: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> bool {
+        self.inside().open.is_some_and(|(opening, opened_at)| {
+            corner != opened_at || size != PhysicalSize::new(opening.width, opening.height)
+        })
+    }
+
     fn inside(&self) -> MutexGuard<'_, Inside> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -75,6 +83,8 @@ pub fn open(app: &AppHandle, bar: bool) -> Result<(), Box<dyn Error>> {
     let window = app.get_webview_window(WINDOW).ok_or("the picker is gone")?;
 
     let (corner, size) = (*screen.position(), *screen.size());
+    let picker = app.state::<Picker>();
+    picker.closed(); // so that moving it to this screen is not taken for going astray
     // The place comes first: moving to a screen with another scaling changes the size.
     window.set_position(corner)?;
     window.set_size(size)?;
@@ -83,7 +93,7 @@ pub fn open(app: &AppHandle, bar: bool) -> Result<(), Box<dyn Error>> {
         width: size.width,
         height: size.height,
     };
-    app.state::<Picker>().opened(opening, corner);
+    picker.opened(opening, corner);
     window.show()?;
     window.set_focus()?;
     Ok(())
@@ -91,19 +101,28 @@ pub fn open(app: &AppHandle, bar: bool) -> Result<(), Box<dyn Error>> {
 
 /// Hides the picker. Answers with the corner of the screen it covered, if it was open.
 pub fn close(app: &AppHandle) -> Option<PhysicalPosition<i32>> {
-    let corner = app.state::<Picker>().closed()?;
+    let corner = app.state::<Picker>().closed();
     let hidden = app.get_webview_window(WINDOW).map(|window| window.hide());
     if let Some(Err(error)) = hidden {
         eprintln!("the picker did not hide: {error}");
     }
-    Some(corner)
+    corner
 }
 
-/// The picker must never stay behind: over the screen without the keyboard, or as the last window.
+/// The picker must never stay behind: over the screen without the keyboard, in another place than it
+/// was opened, or as the last window.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
     match (window.label(), event) {
         (WINDOW, WindowEvent::Focused(false)) => {
             close(window.app_handle());
+        }
+        // Opening it causes these events too, so what counts is where it is now.
+        (WINDOW, WindowEvent::Moved(_) | WindowEvent::Resized(_)) => {
+            if let (Ok(corner), Ok(size)) = (window.outer_position(), window.outer_size())
+                && window.state::<Picker>().astray(corner, size)
+            {
+                close(window.app_handle());
+            }
         }
         (WINDOW, WindowEvent::CloseRequested { api, .. }) => {
             api.prevent_close();
@@ -178,6 +197,21 @@ mod tests {
         picker.watch(channel);
         assert_eq!(told.lock().unwrap().len(), 1);
         assert_ne!(told.lock().unwrap()[0], "null");
+    }
+
+    #[test]
+    fn it_is_astray_only_while_open_and_not_exactly_over_its_screen() {
+        let picker = Picker::default();
+        let (corner, size) = (PhysicalPosition::new(-40, 0), PhysicalSize::new(40, 30));
+        assert!(!picker.astray(corner, size), "closed");
+
+        picker.opened(OPENING, corner);
+        assert!(!picker.astray(corner, size), "where it was opened");
+        assert!(picker.astray(PhysicalPosition::new(0, 0), size), "moved");
+        assert!(picker.astray(corner, PhysicalSize::new(40, 28)), "resized");
+
+        picker.closed();
+        assert!(!picker.astray(PhysicalPosition::new(0, 0), size), "closed");
     }
 
     #[test]

@@ -33,7 +33,12 @@ try {
     say(`--- from ${from} to ${to}: pattern`, `${await win("pattern", x0, 0, x1 - x0, 1080)}, at ${await win("pattern-at")}`);
     await win("click", from[0] + from[2] - 6, from[1] + 6); await sleep(300); await press("2C"); await look("PRINT SCREEN", from);
     await press(to[0] < from[0] ? "5B,10,25" : "5B,10,27", 1500); await look("  after WIN+SHIFT+ARROW", to);
-    const b = await find("Laqta: choose"); if (!b.shown) { await win("pattern-off"); continue; }
+    const b = await find("Laqta: choose"); if (!b.shown) {
+      await press("2C"); const now = (await win.list()).find((w) => w.title.startsWith("Laqta: choose")); say("  PRINT SCREEN again", `${now.shown ? "open" : "CLOSED"} at ${now.box}: ${right(now.box, from)}`);
+      await win("cursor", to[0] + 200, to[1] + 200); await sleep(200); await press("2C"); await look("  and with the mouse on the other screen", to);
+      await win("drag", to[0] + 100, to[1] + 100, to[0] + 500, to[1] + 400); await sleep(1800); say("  dragged there, should be 400x300", await main.ask(compare(to[0] + 100 - x0, to[1] + 100)));
+      await win("pattern-off"); continue;
+    }
     const [x, y] = b.box; await win("drag", x + 100, y + 100, x + 500, y + 400); await sleep(1800); say("  dragged there, should be 400x300", await main.ask(compare(x + 100 - x0, y + 100))); await win("pattern-off");
   }
   say("page problems", [main.problems, picker.problems]);

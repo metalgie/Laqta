@@ -41,7 +41,11 @@ try {
   await pattern(); await press(PRINT); await press("12,09"); await look("9. ALT+TAB while open"); await press(ESCAPE); await pattern();
   await press(PRINT); await press("5B,4D", 1200); await look("10. WIN+M while open"); await press(PRINT, 1000); await look("    PRINT SCREEN again"); await press(ESCAPE); await press("5B,10,4D", 1000); await pattern();
   await press(PRINT); await press("5B,44", 1200); await look("11. WIN+D while open"); await press(PRINT, 1000); await look("    PRINT SCREEN again"); await press(ESCAPE); await press("5B,44", 1000); await pattern();
-  await press(PRINT); await press("5B,26", 1000); await look("12. WIN+UP while open"); await press(ESCAPE); await pattern();
+  // Whatever Windows does to the open bar's window, it closes, and the next press opens it over the whole screen again.
+  for (const [name, keys] of [["UP", "5B,26"], ["LEFT", "5B,25"], ["RIGHT", "5B,27"], ["DOWN", "5B,28"], ["SHIFT+UP", "5B,10,26"]]) {
+    await press(PRINT); await press(keys, 1000); await look(`12. WIN+${name} while open`); await press(ESCAPE); await press(ESCAPE); await pattern();
+    await press(PRINT); await look("    PRINT SCREEN again"); await win("drag", 100, 150, 500, 450); await sleep(1300); say("    drag, picture", await main.ask(compare(100, 150))); await pattern();
+  }
   await press(PRINT); await win("click", 300, 400, "right"); await sleep(700); await look("13. right-click while open"); await press(ESCAPE); await press(ESCAPE); await pattern();
   await press(PRINT); await press("12,73", 1000); await look("14. ALT+F4 while open"); await pattern();
   await press(WHOLE, 60); await press(PRINT, 1500); await look("15. PRINT SCREEN right after ALT+SHIFT+S"); await press(ESCAPE); await pattern();
