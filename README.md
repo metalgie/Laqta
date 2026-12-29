@@ -16,6 +16,13 @@ pnpm tauri dev
 
 ## Develop
 
+The tests and the dependency check need two more tools:
+
+```powershell
+cargo install cargo-nextest --version 0.9.154 --locked
+cargo install cargo-deny --version 0.22.3 --locked
+```
+
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how a change is made and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the map. Work is tracked in GitHub Issues and the
 project board; there is no other list.

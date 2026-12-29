@@ -19,10 +19,14 @@ Nothing is stored yet. The spec's promise: everything stays on this PC.
 
 ## Limits, and what enforces them
 
-| Limit                                                  | Enforced by                                                             |
-| ------------------------------------------------------ | ----------------------------------------------------------------------- |
-| The window loads only Laqta's own content              | the policy in `tauri.conf.json`, guarded by `src-tauri/tests/config.rs` |
-| The window may ask the computer only for listed things | `src-tauri/capabilities/default.json`                                   |
-| No raw HTML in the window                              | ESLint                                                                  |
-| No unsafe Rust, and no crash-on-error shortcuts        | the lint rules in `src-tauri/Cargo.toml`                                |
-| Only GPL-compatible, audited Rust dependencies         | `src-tauri/deny.toml` in CI                                             |
+| Limit                                                               | Enforced by                                                                                     |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| The window loads only Laqta's own content                           | the policy in `src-tauri/tauri.conf.json`; `vite.config.ts` sends the same one while developing |
+| The window cannot leave Laqta's own pages                           | the navigation guard in `src-tauri/src/lib.rs`, with tests                                      |
+| The window may ask the computer only for listed things (none today) | `src-tauri/capabilities/default.json`                                                           |
+| Neither the policy nor the permissions change unnoticed             | `src-tauri/tests/config.rs`                                                                     |
+| No raw HTML in the window                                           | `eslint.config.js`                                                                              |
+| No unsafe Rust, and no crash-on-error shortcuts                     | the lint rules in `src-tauri/Cargo.toml`                                                        |
+| Only GPL-compatible, audited dependencies                           | `src-tauri/deny.toml` for Rust, `.github/workflows/ci.yml` for the window                       |
+
+Laqta's version number lives only in `src-tauri/Cargo.toml`.
