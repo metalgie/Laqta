@@ -46,11 +46,17 @@ pub fn listen(app: &App) {
             taken.push(name);
         }
     }
-    if let Some(problem) = keys_taken(&taken) {
+    let taken = keys_taken(&taken);
+    let lost = print_screen_lost(taken.as_deref());
+    if let Some(problem) = taken {
         app.state::<Desk>().tell(News::Problem(problem));
     }
 
     let (pressed, stopped) = (app.handle().clone(), app.handle().clone());
+    let stopped = {
+        let lost = lost.clone();
+        move || stopped.state::<Desk>().tell(News::Problem(lost))
+    };
     let watching = print_screen::watch(
         move || {
             let app = pressed.clone();
@@ -59,18 +65,18 @@ pub fn listen(app: &App) {
                 eprintln!("the picker was not asked to open: {error}");
             }
         },
-        move || no_print_screen(&stopped),
+        stopped,
     );
     if let Err(error) = watching {
         eprintln!("Print Screen is not available: {error}");
-        no_print_screen(app.handle());
+        app.state::<Desk>().tell(News::Problem(lost));
     }
 }
 
-fn no_print_screen(app: &AppHandle) {
-    app.state::<Desk>().tell(News::Problem(
-        "Laqta cannot notice the Print Screen key. Restart Laqta, or use the other keys.".into(),
-    ));
+/// The window shows one problem at a time, so this repeats the one about taken keys.
+fn print_screen_lost(taken: Option<&str>) -> String {
+    let advice = taken.unwrap_or("Restart Laqta, or use the other keys.");
+    format!("Laqta cannot notice the Print Screen key. {advice}")
 }
 
 fn keys_taken(names: &[&str]) -> Option<String> {
@@ -236,6 +242,14 @@ mod tests {
             words.contains("Alt + Shift + S, Alt + Shift + A"),
             "{words}"
         );
+    }
+
+    #[test]
+    fn losing_print_screen_does_not_hide_that_other_keys_are_taken() {
+        assert!(print_screen_lost(None).contains("use the other keys"));
+        let words = print_screen_lost(Some("Alt + Shift + A is taken."));
+        assert!(words.contains("Print Screen"), "{words}");
+        assert!(words.contains("Alt + Shift + A is taken."), "{words}");
     }
 
     /// GitHub's computers have no real screen, so this runs only by hand. It keeps no picture.
