@@ -1,0 +1,34 @@
+# What this file is for: things git must never store (build output, secrets, private captures).
+
+# Build output
+node_modules/
+dist/
+target/
+src-tauri/gen/schemas/
+
+# Secrets: only the example file is shared
+.env
+.env.*
+!.env.example
+
+# Voice models (large downloads) and private recordings or captures used for testing
+/models/
+/private/
+
+# Test output, logs and temporary files
+/tmp/
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Claude Code settings that belong to one person
+.claude/settings.local.json

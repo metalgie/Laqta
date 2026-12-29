@@ -1,0 +1,6 @@
+# What this file is for: the same line endings on every computer, so changes stay readable.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.wav binary
