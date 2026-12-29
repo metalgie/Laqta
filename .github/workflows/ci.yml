@@ -72,9 +72,11 @@ jobs:
       - run: pnpm audit --audit-level high
       - run: cargo deny --manifest-path src-tauri/Cargo.toml check
       # The window's packages: only licences that can be combined with GPL 3.0 may ship.
-      # The Rust half has its own list in src-tauri/deny.toml.
+      # The Rust half has its own list in src-tauri/deny.toml. "A OR B" passes when either one is
+      # on the list; anything with "AND" fails, so that a person looks at it.
       - run: pnpm install --frozen-lockfile --prod
       - run: pnpm licenses list --prod
       - run: >-
           pnpm licenses list --prod --json | jq -e
-          'keys - ["0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Zlib"] == []'
+          '[keys[] | select(contains(" AND ") or all(ltrimstr("(") | rtrimstr(")") | split(" OR ")[];
+          IN("0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MIT", "MPL-2.0", "Zlib") | not))] == []'
