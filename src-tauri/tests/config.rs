@@ -22,6 +22,18 @@ fn the_window_follows_exactly_the_agreed_safety_policy() {
 }
 
 #[test]
+fn no_other_config_file_can_override_the_safety_policy() {
+    // Tauri merges files such as tauri.windows.conf.json over the main one.
+    let configs: Vec<String> = fs::read_dir(env!("CARGO_MANIFEST_DIR"))
+        .unwrap()
+        .map(|file| file.unwrap().file_name().to_string_lossy().to_lowercase())
+        .filter(|name| name.starts_with("tauri."))
+        .collect();
+
+    assert_eq!(configs, ["tauri.conf.json"]);
+}
+
+#[test]
 fn the_window_holds_only_the_permissions_it_uses() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities");
     let granted: Vec<Value> = fs::read_dir(folder)

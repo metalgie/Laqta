@@ -24,8 +24,8 @@ fn stay_inside() -> TauriPlugin<Wry> {
 /// `dev_server` is where the pages come from while developing; the released app has none.
 fn is_own_page(address: &Url, dev_server: Option<&Url>) -> bool {
     let built_in = matches!(
-        (address.scheme(), address.host_str()),
-        ("http", Some("tauri.localhost")) | ("tauri", Some("localhost"))
+        (address.scheme(), address.host_str(), address.port()),
+        ("http", Some("tauri.localhost"), None) | ("tauri", Some("localhost"), None)
     );
     built_in || dev_server.is_some_and(|server| server.origin() == address.origin())
 }
@@ -46,6 +46,7 @@ mod tests {
 
         assert!(!allowed("https://outside.example/", None));
         assert!(!allowed("http://tauri.localhost.outside.example/", None));
+        assert!(!allowed("http://tauri.localhost:9999/", None)); // another program on this PC
         assert!(!allowed("http://localhost:1420/", None));
         assert!(!allowed("file:///C:/Users/someone/secret.txt", None));
     }
