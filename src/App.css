@@ -34,3 +34,46 @@ canvas {
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%);
   pointer-events: none;
 }
+
+/* The picker: a see-through window over one whole screen. */
+.surface {
+  position: fixed;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.surface.dim {
+  background: rgb(0 0 0 / 30%);
+}
+
+.tools {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: #202020;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
+  transform: translateX(-50%);
+}
+
+.tools button {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #fff;
+  font: inherit;
+}
+
+.tools button:hover {
+  background: #3a3a3a;
+}
+
+.tools button[aria-pressed="true"] {
+  background: #fff;
+  color: #202020;
+}

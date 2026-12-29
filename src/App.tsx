@@ -1,8 +1,9 @@
 // The app's window. It shows the latest capture, ready to crop, or how to make one.
-import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./App.css";
 import { type Picture, pictureShown, watchCaptures } from "./captures";
-import { type Area, type Point, between, crop, selected, toPage, toPicture } from "./crop";
+import { crop } from "./crop";
+import { useDrag } from "./useDrag";
 
 export function App() {
   const [capture, setCapture] = useState<{ number: number; picture: Picture }>();
@@ -39,7 +40,23 @@ function Welcome() {
   return (
     <>
       <h1>Laqta</h1>
-      <p>Press Alt + Shift + S in any app to capture your screen.</p>
+      <p>Capture your screen from any app:</p>
+      <ul>
+        <li>
+          <kbd>Print Screen</kbd> lets you choose: an area or the whole screen
+        </li>
+        <li>
+          <kbd>Alt + Shift + A</kbd> goes straight to dragging an area
+        </li>
+        <li>
+          <kbd>Alt + Shift + S</kbd> takes the whole screen at once
+        </li>
+      </ul>
+      <p>
+        If Windows opens its own tool on Print Screen, search for &quot;print screen&quot; in
+        Windows&apos; Settings, switch off &quot;Use the Print screen key to open screen
+        capture&quot;, and start Laqta again.
+      </p>
     </>
   );
 }
@@ -47,8 +64,6 @@ function Welcome() {
 function Capture({ picture }: { picture: Picture }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [part, setPart] = useState<Picture>();
-  // The start is a place in the picture, because the picture can move on the page during a drag.
-  const [drag, setDrag] = useState<{ from: Point; outline: Area }>();
   const visible = part ?? picture;
 
   // Runs before the window repaints, so the canvas is never seen empty.
@@ -69,35 +84,9 @@ function Capture({ picture }: { picture: Picture }) {
     };
   }, [picture]);
 
-  useEffect(() => {
-    const cancel = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrag(undefined);
-    };
-    window.addEventListener("keydown", cancel);
-    return () => {
-      window.removeEventListener("keydown", cancel);
-    };
-  }, []);
-
-  function start(event: PointerEvent<HTMLCanvasElement>) {
-    if (event.button !== 0) return;
-    // Keeps the drag going when the mouse leaves the picture, or even the window.
-    event.currentTarget.setPointerCapture(event.pointerId);
-    follow(event, toPicture(spot(event), event.currentTarget.getBoundingClientRect()));
-  }
-
-  function follow(event: PointerEvent<HTMLCanvasElement>, from: Point) {
-    const shown = event.currentTarget.getBoundingClientRect();
-    setDrag({ from, outline: between(toPage(from, shown), spot(event), shown) });
-  }
-
-  function finish(event: PointerEvent<HTMLCanvasElement>) {
-    if (!drag) return;
-    const shown = event.currentTarget.getBoundingClientRect();
-    const area = selected(toPage(drag.from, shown), spot(event), shown, visible);
-    if (area) setPart(crop(visible, area));
-    setDrag(undefined);
-  }
+  const { outline, handlers } = useDrag(visible, (area) => {
+    setPart(crop(visible, area));
+  });
 
   return (
     <>
@@ -110,7 +99,7 @@ function Capture({ picture }: { picture: Picture }) {
               setPart(undefined);
             }}
           >
-            Whole screen
+            Whole picture
           </button>
         )}
       </div>
@@ -120,20 +109,9 @@ function Capture({ picture }: { picture: Picture }) {
         aria-label="Your captured screen"
         width={visible.width}
         height={visible.height}
-        onPointerDown={start}
-        onPointerMove={(event) => {
-          if (drag) follow(event, drag.from);
-        }}
-        onPointerUp={finish}
-        onPointerCancel={() => {
-          setDrag(undefined);
-        }}
+        {...handlers}
       />
-      {drag && <div className="selection" data-testid="selection" style={drag.outline} />}
+      {outline && <div className="selection" data-testid="selection" style={outline} />}
     </>
   );
-}
-
-function spot(event: PointerEvent): Point {
-  return { x: event.clientX, y: event.clientY };
 }

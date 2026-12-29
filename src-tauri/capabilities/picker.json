@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "picker",
+  "description": "What the see-through window over the screen is allowed to ask. It never receives a picture.",
+  "windows": ["picker"],
+  "permissions": ["allow-watch-picker", "allow-pick", "allow-close-picker"]
+}

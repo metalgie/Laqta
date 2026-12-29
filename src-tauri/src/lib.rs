@@ -2,19 +2,25 @@
 
 mod capture;
 mod desk;
+mod picker;
 
 use tauri::plugin::{self, TauriPlugin};
 use tauri::{Manager, Url, Wry};
 
-/// Opens the app and keeps it running until its window is closed.
+/// Opens the app and keeps it running until its main window is closed.
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
         .plugin(stay_inside())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(desk::Desk::default())
+        .manage(picker::Picker::default())
+        .on_window_event(picker::on_window_event)
         .invoke_handler(tauri::generate_handler![
             capture::watch_captures,
-            capture::picture_shown
+            capture::picture_shown,
+            picker::watch_picker,
+            picker::pick,
+            picker::close_picker
         ])
         .setup(|app| {
             capture::listen(app);

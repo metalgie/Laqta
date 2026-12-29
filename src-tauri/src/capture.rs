@@ -1,33 +1,94 @@
-//! From the shortcut to a picture of the screen in Laqta's window.
+//! From the shortcuts to a picture of the screen in Laqta's window.
 
 use crate::desk::{Desk, News};
+use crate::picker;
+use serde::Deserialize;
 use std::error::Error;
 use std::time::Instant;
 use tauri::ipc::Channel;
-use tauri::{App, AppHandle, Manager, State};
+use tauri::{App, AppHandle, Manager, PhysicalPosition, State};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use xcap::Monitor;
 
-/// Works in every app. `src/App.tsx` shows the same keys to the user.
-const SHORTCUT: &str = "Alt+Shift+S";
+type Action = fn(&AppHandle);
 
-/// Starts listening for the shortcut. If the keys are taken, the window says so.
+/// Each works in every app: the keys, their name for the user, and what they do.
+/// `src/App.tsx` shows the same keys to the user.
+const SHORTCUTS: [(&str, &str, Action); 3] = [
+    ("PrintScreen", "Print Screen", |app| open_picker(app, true)),
+    ("Alt+Shift+A", "Alt + Shift + A", |app| {
+        open_picker(app, false);
+    }),
+    ("Alt+Shift+S", "Alt + Shift + S", whole_screen),
+];
+
+/// Part of a screen, in its own dots, counted from its top left corner.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+pub struct Area {
+    left: u32,
+    top: u32,
+    width: u32,
+    height: u32,
+}
+
+/// Starts listening for the shortcuts. If keys are taken, the window says which; the others work.
 pub fn listen(app: &App) {
-    let listening = app
-        .global_shortcut()
-        .on_shortcut(SHORTCUT, |app, _, event| {
-            if event.state == ShortcutState::Pressed {
-                start(app.clone(), Instant::now());
-            }
-        });
-    if let Err(error) = listening {
-        eprintln!("the shortcut is not available: {error}");
-        app.state::<Desk>().tell(News::Problem(
-            "Alt + Shift + S is already in use, by another program or by a second Laqta. \
-             Close it, then restart Laqta."
-                .into(),
-        ));
+    let mut taken = Vec::new();
+    for (keys, name, action) in SHORTCUTS {
+        let listening = app
+            .global_shortcut()
+            .on_shortcut(keys, move |app, _, event| {
+                if event.state == ShortcutState::Pressed {
+                    action(app);
+                }
+            });
+        if let Err(error) = listening {
+            eprintln!("{name} is not available: {error}");
+            taken.push(name);
+        }
     }
+    if let Some(problem) = keys_taken(&taken) {
+        app.state::<Desk>().tell(News::Problem(problem));
+    }
+}
+
+fn keys_taken(names: &[&str]) -> Option<String> {
+    if names.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "Already in use, by another program or by a second Laqta: {}. Close it, then restart Laqta.",
+        names.join(", ")
+    ))
+}
+
+fn open_picker(app: &AppHandle, bar: bool) {
+    if let Err(error) = picker::open(app, bar) {
+        eprintln!("the picker did not open: {error}");
+        fail(app);
+    }
+}
+
+fn whole_screen(app: &AppHandle) {
+    let pressed = Instant::now();
+    match app.cursor_position() {
+        Ok(mouse) => {
+            let mouse = PhysicalPosition::new(mouse.x.floor() as i32, mouse.y.floor() as i32);
+            start(app.clone(), pressed, mouse, None);
+        }
+        Err(error) => {
+            eprintln!("the mouse was not found: {error}");
+            fail(app);
+        }
+    }
+}
+
+/// Tells the user that there is no picture.
+fn fail(app: &AppHandle) {
+    app.state::<Desk>().tell(News::Problem(
+        "The screen could not be captured. Please try again.".into(),
+    ));
+    come_forward(app);
 }
 
 /// The window calls this when it opens, to be sent every capture and problem.
@@ -40,40 +101,48 @@ pub fn watch_captures(news: Channel<News>, desk: State<'_, Desk>) {
 #[tauri::command]
 pub fn picture_shown(desk: State<'_, Desk>) {
     if let Some(time) = desk.shown() {
-        eprintln!("picture shown {} ms after the shortcut", time.as_millis());
+        eprintln!(
+            "picture shown {} ms after it was asked for",
+            time.as_millis()
+        );
     }
 }
 
-/// Captures away from the main thread, so the window never freezes.
-fn start(app: AppHandle, pressed: Instant) {
+/// Captures the screen at this place, or only an area of it. It runs away from the main thread, so
+/// the window never freezes.
+pub fn start(app: AppHandle, asked: Instant, at: PhysicalPosition<i32>, area: Option<Area>) {
+    picker::close(&app); // Alt + Shift + S works while the picker is open, too
     std::thread::spawn(move || {
         let desk = app.state::<Desk>();
         let Some(_capturing) = desk.begin() else {
-            return; // the shortcut was pressed again before the last capture finished
+            return; // the last capture has not finished yet
         };
         // The picture is taken before the window comes forward. A window that is already showing is
         // in the picture too, until issue 10 settles how to keep it out.
-        desk.tell(match take(&app) {
+        match take(at, area) {
             Ok(picture) => {
-                desk.pressed_at(pressed);
-                picture
+                desk.pressed_at(asked);
+                desk.tell(picture);
+                come_forward(&app);
             }
             Err(error) => {
                 eprintln!("the capture failed: {error}");
-                News::Problem("The screen could not be captured. Please try again.".into())
+                fail(&app);
             }
-        });
-        if let Err(error) = come_forward(&app) {
-            eprintln!("the window did not come forward: {error}");
         }
     });
 }
 
-/// Takes a picture of the whole screen the mouse is on.
-fn take(app: &AppHandle) -> Result<News, Box<dyn Error>> {
-    let mouse = app.cursor_position()?;
-    let screen = Monitor::from_point(mouse.x.floor() as i32, mouse.y.floor() as i32)?;
-    let picture = screen.capture_image()?;
+fn take(at: PhysicalPosition<i32>, area: Option<Area>) -> Result<News, Box<dyn Error>> {
+    let screen = Monitor::from_point(at.x, at.y)?;
+    let picture = match area {
+        None => screen.capture_image()?,
+        Some(area) => {
+            let area = fit(area, screen.width()?, screen.height()?)
+                .ok_or("the area is outside the screen")?;
+            screen.capture_region(area.left, area.top, area.width, area.height)?
+        }
+    };
     Ok(News::picture(
         picture.width(),
         picture.height(),
@@ -81,18 +150,69 @@ fn take(app: &AppHandle) -> Result<News, Box<dyn Error>> {
     ))
 }
 
-fn come_forward(app: &AppHandle) -> tauri::Result<()> {
-    if let Some(window) = app.get_webview_window("main") {
-        window.unminimize()?;
-        window.show()?;
-        window.set_focus()?;
+/// The part of the area that is on a screen of this size.
+fn fit(area: Area, width: u32, height: u32) -> Option<Area> {
+    let area = Area {
+        width: area.width.min(width.saturating_sub(area.left)),
+        height: area.height.min(height.saturating_sub(area.top)),
+        ..area
+    };
+    (area.width > 0 && area.height > 0).then_some(area)
+}
+
+fn come_forward(app: &AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let result = window
+        .unminimize()
+        .and_then(|()| window.show())
+        .and_then(|()| window.set_focus());
+    if let Err(error) = result {
+        eprintln!("the window did not come forward: {error}");
     }
-    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn area(left: u32, top: u32, width: u32, height: u32) -> Area {
+        Area {
+            left,
+            top,
+            width,
+            height,
+        }
+    }
+
+    #[test]
+    fn an_area_never_reaches_past_the_screen() {
+        assert_eq!(fit(area(1, 2, 3, 4), 40, 30), Some(area(1, 2, 3, 4)));
+        assert_eq!(fit(area(0, 0, 40, 30), 40, 30), Some(area(0, 0, 40, 30)));
+        assert_eq!(
+            fit(area(30, 20, 99, 99), 40, 30),
+            Some(area(30, 20, 10, 10))
+        );
+        assert_eq!(
+            fit(area(30, 20, u32::MAX, 1), 40, 30),
+            Some(area(30, 20, 10, 1))
+        );
+    }
+
+    #[test]
+    fn an_area_with_nothing_on_the_screen_is_refused() {
+        assert_eq!(fit(area(40, 0, 5, 5), 40, 30), None);
+        assert_eq!(fit(area(0, 99, 5, 5), 40, 30), None);
+        assert_eq!(fit(area(0, 0, 0, 5), 40, 30), None);
+    }
+
+    #[test]
+    fn the_user_hears_exactly_which_keys_are_taken() {
+        assert_eq!(keys_taken(&[]), None);
+        let words = keys_taken(&["Print Screen", "Alt + Shift + A"]).unwrap();
+        assert!(words.contains("Print Screen, Alt + Shift + A"), "{words}");
+    }
 
     /// GitHub's computers have no real screen, so this runs only by hand. It keeps no picture.
     /// `cargo nextest run --manifest-path src-tauri/Cargo.toml --run-ignored only --no-capture`
