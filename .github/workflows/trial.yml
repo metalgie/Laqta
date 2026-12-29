@@ -1,28 +1,120 @@
-# What this file is for: a temporary trial of the capture bar with real keys and a real mouse. Never merged.
+# What this file is for: a temporary trial of the capture bar with real keys, a real mouse and two screens. Never merged.
 name: Trial on a real desktop
 on:
   push:
     branches: ["trial/**"]
 permissions:
   contents: read
+env:
+  # The pretend second screen, only for these throwaway computers. Both are checked before anything in them runs.
+  DRIVER_URL: https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip
+  DRIVER_SHA256: 9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066
+  NEFCON_URL: https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip
+  NEFCON_SHA256: 28292f4b1417484db6ad23c47ffc18ea99d3de3bdb3bbbe60c8ed11703a3780a
 jobs:
-  trial:
+  build:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # The built program is kept while the app's own code stays the same, so a change to the trial alone runs quickly.
+      - id: built
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: exe
+          key: trial-exe-${{ hashFiles('src/**', 'src-tauri/**', 'index.html', 'pnpm-lock.yaml', 'trial/overlay.mjs') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
-          cache-on-failure: true
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --debug --no-bundle
-      - run: node trial/real.mjs "$env:GITHUB_WORKSPACE\src-tauri\target\debug\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
+          shared-key: trial
+      - if: steps.built.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          pnpm install --frozen-lockfile
+          node trial/overlay.mjs
+          pnpm tauri build --debug --no-bundle --config trial/overlay.json
+          New-Item -ItemType Directory -Force exe | Out-Null
+          Copy-Item src-tauri\target\debug\laqta.exe exe\
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: laqta
+          path: exe/laqta.exe
+          retention-days: 3
+  keys:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: laqta
+          path: exe
+      - run: node trial/real.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
+        timeout-minutes: 5
+  screens:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [right, left]
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: laqta
+          path: exe
+      - name: Add the pretend second screen
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'vdd'
+          foreach ($part in @(@('driver', $env:DRIVER_URL, $env:DRIVER_SHA256), @('nefcon', $env:NEFCON_URL, $env:NEFCON_SHA256))) {
+            $name, $url, $hash = $part
+            New-Item -ItemType Directory -Force (Join-Path $dir $name) | Out-Null
+            $zip = Join-Path $dir "$name.zip"
+            Invoke-WebRequest -Uri $url -OutFile $zip
+            if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $hash) { throw "$name is not the file this was written for" }
+            Expand-Archive $zip (Join-Path $dir $name)
+          }
+          $inf = Get-ChildItem (Join-Path $dir 'driver') -Recurse -Filter MttVDD.inf | Select-Object -First 1
+          $signature = Get-AuthenticodeSignature (Get-ChildItem $inf.Directory -Filter *.cat | Select-Object -First 1).FullName
+          "signed by $($signature.SignerCertificate.Subject): $($signature.Status)"
+          if ($signature.Status -ne 'Valid') { throw 'the driver has no valid signature' }
+          $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher', 'LocalMachine')
+          $store.Open('ReadWrite'); $store.Add($signature.SignerCertificate); $store.Close()
+          New-Item -ItemType Directory -Force C:\VirtualDisplayDriver | Out-Null
+          Copy-Item (Join-Path $inf.Directory 'vdd_settings.xml') C:\VirtualDisplayDriver\
+          $nefcon = Get-ChildItem (Join-Path $dir 'nefcon') -Recurse -Filter nefconc.exe | Where-Object FullName -Match 'x64' | Select-Object -First 1
+          & $nefcon.FullName install $inf.FullName 'Root\MttVDD'
+          if ($LASTEXITCODE -notin 0, 3010) { throw "the helper says $LASTEXITCODE" }
+          DisplaySwitch.exe /extend
+          Start-Sleep -Seconds 8
+          exit 0
+      - run: node trial/prepare.mjs ${{ matrix.side }} 150
+        timeout-minutes: 2
+      - run: node trial/screens.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
         timeout-minutes: 5

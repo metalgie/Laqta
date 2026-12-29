@@ -49,6 +49,35 @@ public static class Win {
 
   [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+  // --- Two screens: where each one is, how big, and how much Windows enlarges it.
+  [StructLayout(LayoutKind.Sequential)] struct HEADER { public int type, size; public uint low; public int high; public uint id; }
+  [StructLayout(LayoutKind.Sequential)] struct SCALES { public HEADER h; public int min, now, max; }
+  [StructLayout(LayoutKind.Sequential)] struct SCALE { public HEADER h; public int steps; }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct SOURCE { public HEADER h; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct DEVMODE { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string name; public short v1, v2, size, extra; public int fields, x, y, o, f; public short c, d, r, t, l; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string form; public short px; public int bits, width, height, flags, hz, a1, a2, a3, a4, a5, a6, a7, a8; }
+  [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint f, out uint paths, out uint modes);
+  [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint f, ref uint paths, byte[] p, ref uint modes, byte[] m, IntPtr t);
+  [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(ref SCALES s);
+  [DllImport("user32.dll")] static extern int DisplayConfigGetDeviceInfo(ref SOURCE s);
+  [DllImport("user32.dll")] static extern int DisplayConfigSetDeviceInfo(ref SCALE s);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsEx(string n, ref DEVMODE m, IntPtr h, uint f, IntPtr l);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "ChangeDisplaySettingsExW")] static extern int ApplyDisplaySettings(string n, IntPtr m, IntPtr h, uint f, IntPtr l);
+  [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT p, uint f);
+  [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int t, out uint x, out uint y);
+  static readonly int[] Percent = { 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500 };
+  static uint ScaleAt(int x, int y) { uint dx, dy; POINT p; p.X = x; p.Y = y; GetDpiForMonitor(MonitorFromPoint(p, 2), 0, out dx, out dy); return dx * 100 / 96; }
+  static string SetScale(string device, int percent) {
+    uint paths, modes; GetDisplayConfigBufferSizes(2, out paths, out modes); var p = new byte[paths * 72]; var m = new byte[modes * 64];
+    if (QueryDisplayConfig(2, ref paths, p, ref modes, m, IntPtr.Zero) != 0) return "the screens cannot be read";
+    for (int i = 0; i < paths; i++) {
+      var h = new HEADER { low = BitConverter.ToUInt32(p, i * 72), high = BitConverter.ToInt32(p, i * 72 + 4), id = BitConverter.ToUInt32(p, i * 72 + 8) };
+      var name = new SOURCE { h = h }; name.h.type = 1; name.h.size = Marshal.SizeOf(typeof(SOURCE)); DisplayConfigGetDeviceInfo(ref name); if (name.name != device) continue;
+      var have = new SCALES { h = h }; have.h.type = -3; have.h.size = Marshal.SizeOf(typeof(SCALES)); if (DisplayConfigGetDeviceInfo(ref have) != 0) return "its scaling cannot be read";
+      var want = new SCALE { h = h, steps = Array.IndexOf(Percent, percent) + have.min }; want.h.type = -4; want.h.size = Marshal.SizeOf(typeof(SCALE));
+      return "set to " + percent + "%: answer " + DisplayConfigSetDeviceInfo(ref want) + " (steps " + want.steps + ", allowed " + have.min + " to " + have.max + ")";
+    }
+    return "no such screen";
+  }
   /// Real keys and a real mouse would land in whatever the user is doing, so only GitHub's own computers may use them.
   static void OnlyOnGitHub() { if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") throw new InvalidOperationException("real keys and mouse are only for GitHub's computers"); }
   static void Mouse(uint f) { mouse_event(f, 0, 0, 0, UIntPtr.Zero); Thread.Sleep(30); }
@@ -59,6 +88,10 @@ public static class Win {
       case "press": { OnlyOnGitHub(); var keys = a[1].Split(',').Select(k => Convert.ToByte(k, 16)).ToArray(); foreach (var k in keys) { keybd_event(k, 0, (uint)(k == 0x2C || k >= 0x21 && k <= 0x2E || k == 0x5B ? 1 : 0), UIntPtr.Zero); Thread.Sleep(20); } foreach (var k in keys.Reverse()) { keybd_event(k, 0, (uint)(2 | (k == 0x2C || k >= 0x21 && k <= 0x2E || k == 0x5B ? 1 : 0)), UIntPtr.Zero); Thread.Sleep(20); } return "ok"; }
       case "click": OnlyOnGitHub(); SetCursorPos(int.Parse(a[1]), int.Parse(a[2])); Thread.Sleep(60); Mouse(a.Length > 3 ? 8u : 2u); Mouse(a.Length > 3 ? 16u : 4u); return "ok";
       case "drag": { OnlyOnGitHub(); int x1 = int.Parse(a[1]), y1 = int.Parse(a[2]), x2 = int.Parse(a[3]), y2 = int.Parse(a[4]); SetCursorPos(x1, y1); Thread.Sleep(60); Mouse(2); for (int i = 1; i <= 10; i++) { SetCursorPos(x1 + (x2 - x1) * i / 10, y1 + (y2 - y1) * i / 10); Thread.Sleep(15); } Thread.Sleep(60); Mouse(4); return "ok"; }
+      case "layout": return string.Join("; ", Screen.AllScreens.Select(z => z.DeviceName.Replace("\\\\.\\", "") + (z.Primary ? " (main)" : "") + " " + z.Bounds.Width + "x" + z.Bounds.Height + " at " + z.Bounds.X + "," + z.Bounds.Y + " " + ScaleAt(z.Bounds.X + 5, z.Bounds.Y + 5) + "%"));
+      case "scale": OnlyOnGitHub(); return SetScale(Screen.AllScreens.First(z => !z.Primary).DeviceName, int.Parse(a[1]));
+      case "place": { OnlyOnGitHub(); var d = new DEVMODE(); d.size = (short)Marshal.SizeOf(typeof(DEVMODE)); d.fields = 0x20 | 0x80000 | 0x100000; d.x = int.Parse(a[1]); d.y = int.Parse(a[2]); d.width = int.Parse(a[3]); d.height = int.Parse(a[4]); int one = ChangeDisplaySettingsEx(Screen.AllScreens.First(z => !z.Primary).DeviceName, ref d, IntPtr.Zero, 0x10000001, IntPtr.Zero), two = ApplyDisplaySettings(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero); return "answers " + one + ", " + two; }
+      case "pattern-at": { var r = (RECT)pattern.Invoke((Func<RECT>)(() => { RECT q; GetWindowRect(pattern.Handle, out q); return q; })); return r.L + "," + r.T + "," + (r.R - r.L) + "," + (r.B - r.T); }
       case "front": return Name(GetForegroundWindow());
       case "show": return ShowWindow((IntPtr)long.Parse(a[1]), int.Parse(a[2])) ? "was shown" : "was hidden";
       case "order": { var p = pattern == null ? IntPtr.Zero : (IntPtr)pattern.Invoke((Func<IntPtr>)(() => pattern.Handle)); var r = new List<string>(); EnumWindows((h, l) => { uint q; GetWindowThreadProcessId(h, out q); if (!IsWindowVisible(h)) return true; if (h == p) r.Add("pattern"); else if (q == laqta && Text(h).StartsWith("Laqta")) r.Add(Text(h) == "Laqta" ? "Laqta's window" : "the bar"); return true; }, IntPtr.Zero); return string.Join(" > ", r); }
