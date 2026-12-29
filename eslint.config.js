@@ -5,8 +5,18 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 // Ways to turn text into parts of the page.
-const rawHtml =
-  "/^(dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment)$/";
+const rawHtml = `/^(${[
+  "dangerouslySetInnerHTML",
+  "innerHTML",
+  "outerHTML",
+  "insertAdjacentHTML",
+  "createContextualFragment",
+  "setHTMLUnsafe",
+  "parseHTMLUnsafe",
+  "parseFromString",
+  "srcDoc",
+  "srcdoc",
+].join("|")})$/`;
 
 export default defineConfig([
   globalIgnores(["dist/", "src-tauri/"]),
@@ -23,7 +33,8 @@ export default defineConfig([
       "no-restricted-syntax": [
         "error",
         {
-          selector: `:matches(JSXIdentifier, Identifier)[name=${rawHtml}], Literal[value=${rawHtml}]`,
+          // The name itself, in quotes, or in backticks.
+          selector: `:matches(JSXIdentifier, Identifier)[name=${rawHtml}], Literal[value=${rawHtml}], TemplateElement[value.raw=${rawHtml}]`,
           message: "Never insert raw HTML; render text instead.",
         },
       ],
