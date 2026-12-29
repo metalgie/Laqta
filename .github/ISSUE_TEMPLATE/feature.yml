@@ -1,0 +1,12 @@
+name: Feature
+description: Something Laqta should do.
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What problem does it solve, and for whom? }
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes: { label: What does done look like? }
+    validations: { required: true }
