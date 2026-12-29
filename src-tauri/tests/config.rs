@@ -65,3 +65,12 @@ fn the_picker_stays_out_of_every_capture() {
     assert_eq!(picker["contentProtected"], true);
     assert_eq!(picker["visible"], false);
 }
+
+/// Minimised, it would stay out of sight at the next shortcut. Maximised, it would not fit its screen.
+#[test]
+fn windows_cannot_minimise_or_maximise_the_picker() {
+    let config = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json"));
+    let picker = &config["app"]["windows"][1];
+    assert_eq!(picker["minimizable"], false);
+    assert_eq!(picker["maximizable"], false);
+}
