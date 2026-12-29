@@ -51,7 +51,8 @@ fn start(app: AppHandle, pressed: Instant) {
         let Some(_capturing) = desk.begin() else {
             return; // the shortcut was pressed again before the last capture finished
         };
-        // The picture is taken before the window comes forward, so the window is not in the way.
+        // The picture is taken before the window comes forward. A window that is already showing is
+        // in the picture too, until issue 10 settles how to keep it out.
         desk.tell(match take(&app) {
             Ok(picture) => {
                 desk.pressed_at(pressed);
@@ -93,8 +94,8 @@ fn come_forward(app: &AppHandle) -> tauri::Result<()> {
 mod tests {
     use super::*;
 
-    /// GitHub's computers have no real screen, so this runs only by hand:
-    /// `cargo nextest run --run-ignored only --no-capture`. It keeps no picture.
+    /// GitHub's computers have no real screen, so this runs only by hand. It keeps no picture.
+    /// `cargo nextest run --manifest-path src-tauri/Cargo.toml --run-ignored only --no-capture`
     #[test]
     #[ignore = "needs a real screen"]
     fn every_screen_is_captured_at_its_full_size() {

@@ -69,8 +69,10 @@ impl Desk {
 
     /// Claims the one place for a capture, until the result is dropped. None if it is taken.
     pub fn begin(&self) -> Option<Capturing<'_>> {
-        let taken = self.capturing.swap(true, Ordering::AcqRel);
-        (!taken).then_some(Capturing(&self.capturing))
+        if self.capturing.swap(true, Ordering::AcqRel) {
+            return None; // no guard may be made here: dropping it would free the place
+        }
+        Some(Capturing(&self.capturing))
     }
 
     /// Starts timing: the shortcut was pressed at this moment.
@@ -193,6 +195,7 @@ mod tests {
         let first = desk.begin();
         assert!(first.is_some());
         assert!(desk.begin().is_none());
+        assert!(desk.begin().is_none(), "being refused must not free the place");
         drop(first);
         assert!(desk.begin().is_some());
     }
