@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 
@@ -45,6 +45,13 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
     putImageData: drawn,
   } as unknown as RenderingContext);
+  // The test page has no layout: say that the picture is shown at twice its size.
+  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    return new DOMRect(0, 0, this.width * 2, this.height * 2);
+  });
+  HTMLCanvasElement.prototype.setPointerCapture = () => undefined;
 });
 
 /** A picture as Rust sends it: width, height, then four bytes for each dot. */
@@ -125,4 +132,86 @@ test("the window says so when it cannot reach the Rust half", async () => {
   rust.refuses = true;
   render(<App />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/Restart Laqta/);
+});
+
+function canvas(): HTMLCanvasElement {
+  return screen.getByRole<HTMLCanvasElement>("img");
+}
+
+/** Shows a 40 by 30 picture and drags over it, from (20, 10) to (60, 40) on the page. */
+function drag(end: "pointerUp" | "pointerCancel" | "none" = "pointerUp", button = 0): void {
+  render(<App />);
+  act(() => {
+    rust.send(picture(40, 30));
+  });
+  fireEvent.pointerDown(canvas(), { clientX: 20, clientY: 10, button });
+  fireEvent.pointerMove(canvas(), { clientX: 60, clientY: 40 });
+  if (end !== "none") fireEvent[end](canvas(), { clientX: 60, clientY: 40 });
+}
+
+test("dragging over the picture keeps only that part, and the whole can come back", () => {
+  drag();
+  expect([canvas().width, canvas().height]).toEqual([20, 15]);
+  expect(drawn.mock.lastCall?.[0]).toMatchObject({ width: 20, height: 15 });
+
+  fireEvent.click(screen.getByRole("button", { name: "Whole screen" }));
+  expect([canvas().width, canvas().height]).toEqual([40, 30]);
+  expect(drawn.mock.lastCall?.[0]).toMatchObject({ width: 40, height: 30 });
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+test("a part can be cropped again", () => {
+  drag();
+  fireEvent.pointerDown(canvas(), { clientX: 0, clientY: 0, button: 0 });
+  fireEvent.pointerUp(canvas(), { clientX: 20, clientY: 20 });
+  expect([canvas().width, canvas().height]).toEqual([10, 10]);
+});
+
+test("the area is outlined only while dragging", () => {
+  drag("none");
+  expect(screen.getByTestId("selection").style.width).toBe("40px");
+  fireEvent.pointerUp(canvas(), { clientX: 60, clientY: 40 });
+  expect(screen.queryByTestId("selection")).toBeNull();
+});
+
+test("Escape, an interrupted drag and the right button crop nothing", () => {
+  drag("none");
+  fireEvent.keyDown(window, { key: "Escape" });
+  fireEvent.pointerUp(canvas(), { clientX: 60, clientY: 40 });
+  expect(canvas().width).toBe(40);
+  cleanup();
+
+  drag("pointerCancel");
+  expect(canvas().width).toBe(40);
+  cleanup();
+
+  drag("pointerUp", 2);
+  expect(canvas().width).toBe(40);
+});
+
+test("a new capture arrives whole, even in the middle of a drag", () => {
+  drag();
+  act(() => {
+    rust.send(picture(40, 30));
+  });
+  expect(canvas().width).toBe(40);
+
+  fireEvent.pointerDown(canvas(), { clientX: 20, clientY: 10, button: 0 });
+  act(() => {
+    rust.send(picture(50, 30));
+  });
+  fireEvent.pointerUp(canvas(), { clientX: 60, clientY: 40 });
+  expect(canvas().width).toBe(50);
+});
+
+test("a drag keeps its starting spot when the picture moves and shrinks meanwhile", () => {
+  drag("none"); // started at the picture's dot (10, 5), shown at twice its size
+  vi.spyOn(HTMLCanvasElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 100, 40, 30), // now lower on the page, and at its real size
+  );
+  fireEvent.pointerMove(canvas(), { clientX: 30, clientY: 120 });
+  const { left, top, width, height } = screen.getByTestId("selection").style;
+  expect([left, top, width, height]).toEqual(["10px", "105px", "20px", "15px"]);
+  fireEvent.pointerUp(canvas(), { clientX: 30, clientY: 120 });
+  expect([canvas().width, canvas().height]).toEqual([20, 15]);
 });
