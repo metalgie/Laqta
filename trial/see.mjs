@@ -22,6 +22,7 @@ try {
   await share("dragging, inside: all the light", 1, [[450, 350], [550, 430]]); await share("dragging, outside: 55%", 0.55, [[150, 350], [750, 550]]); await win("shot", `${out}\\dragging.png`);
   await win("release"); await sleep(1500); await win("shot", `${out}\\picture.png`);
   await win("click", W - 4, 4); await sleep(300); await win("press", "12,10,41"); await sleep(700); await share("Alt+Shift+A: 70%", 0.7, spots); await win("shot", `${out}\\area.png`);
+  await win("press", "1B"); await sleep(300); await win("press", "2C"); await sleep(600); await win("click", 300, 400, "right"); await sleep(900); await win("shot", `${out}\\right-click.png`); await win("press", "1B"); await win("press", "1B");
   say("page problems", [main.problems, picker.problems]);
 } catch (error) { console.log("STOPPED:", error.stack); process.exitCode = 1; }
 finally { await win("stop"); win.end(); await sleep(300); try { console.log("--- Laqta's own log\n" + readFileSync(log, "utf8")); } catch {} }

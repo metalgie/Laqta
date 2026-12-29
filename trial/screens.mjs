@@ -27,6 +27,15 @@ try {
     await win("pattern-off");
   };
   await visit("second screen", second); await visit("main screen", first); await visit("second screen again", second);
+  // The open bar is moved to the other screen by the keys Windows has for that. The pattern lies under both screens.
+  const x0 = Math.min(first[0], second[0]), x1 = Math.max(first[0] + first[2], second[0] + second[2]);
+  for (const [from, to] of [[second, first], [first, second]]) {
+    say(`--- from ${from} to ${to}: pattern`, `${await win("pattern", x0, 0, x1 - x0, 1080)}, at ${await win("pattern-at")}`);
+    await win("click", from[0] + from[2] - 6, from[1] + 6); await sleep(300); await press("2C"); await look("PRINT SCREEN", from);
+    await press(to[0] < from[0] ? "5B,10,25" : "5B,10,27", 1500); await look("  after WIN+SHIFT+ARROW", to);
+    const b = await find("Laqta: choose"); if (!b.shown) { await win("pattern-off"); continue; }
+    const [x, y] = b.box; await win("drag", x + 100, y + 100, x + 500, y + 400); await sleep(1800); say("  dragged there, should be 400x300", await main.ask(compare(x + 100 - x0, y + 100))); await win("pattern-off");
+  }
   say("page problems", [main.problems, picker.problems]);
 } catch (error) { console.log("STOPPED:", error.stack); process.exitCode = 1; }
 finally { await win("stop"); win.end(); await sleep(300); try { console.log("--- Laqta's own log\n" + readFileSync(log, "utf8")); } catch {} }

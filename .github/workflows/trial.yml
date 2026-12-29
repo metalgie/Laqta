@@ -106,7 +106,9 @@ jobs:
           path: exe
       - name: Leave the Print Screen key to other programs
         run: reg add "HKCU\Control Panel\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f
-      - run: node trial/see.mjs "$env:GITHUB_WORKSPACE\exe\seen.exe" "$env:RUNNER_TEMP\laqta-trial"
+      - run: |
+          New-Item -ItemType Directory seen | Out-Null; Move-Item exe\seen.exe seen\laqta.exe
+          node trial/see.mjs "$env:GITHUB_WORKSPACE\seen\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
         timeout-minutes: 4
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
