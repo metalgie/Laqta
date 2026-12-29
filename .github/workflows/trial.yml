@@ -167,4 +167,6 @@ jobs:
       - run: node trial/prepare.mjs ${{ matrix.side }} 150
         timeout-minutes: 2
       - run: node trial/screens.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
+      - if: always()
+        run: node trial/follow.mjs "$env:GITHUB_WORKSPACE\exe\laqta.exe" "$env:RUNNER_TEMP\laqta-trial"
         timeout-minutes: 5
